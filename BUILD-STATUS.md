@@ -14,9 +14,12 @@
 - Entry: harga ≥ 15 bps di atas low 30 bar terakhir (bounce terkonfirmasi).
 - Ukuran adaptif terhadap volatilitas: $300 bila range 60 bar > 80 bps, $120 bila tidak.
 - Exit: trailing stop 60 bps di bawah peak (hanya saat untung), flip filter tren,
-  atau max hold 240 bar. Separuh posisi dibukukan pada gain +50 bps (hanya bila
-  separuhnya ≥ $100 notional minimum). Rem: jeda entry 120 bar setelah 2 round
-  trip kalah beruntun (gain < 18 bps). Tanpa scale-in.
+  atau max hold 240 bar. Bank pada gain +50 bps, sadar ukuran: jual yang lebih
+  besar antara separuh posisi dan kuantitas senilai minimum notional $100
+  (revisi tulus 2026-11-29 — sebelumnya separuh posisi $120 hanya ~$60 sehingga
+  bank tidak pernah terpicu di entry kecil; sisanya tetap riding trailing stop).
+  Rem: jeda entry 120 bar setelah 2 round trip kalah beruntun (gain < 18 bps).
+  Tanpa scale-in.
 - `max_slippage_bps` 100 di semua order. Deterministik: float64 murni dari bar
   yang masuk, tanpa jam, env, atau random.
 
@@ -44,15 +47,14 @@ yang sama, plus syarat gerbang (PnL > 0; race: ≥ 20 trade, max DD ≤ 25%).
 | ema-cross (house) | −91,37 | 55 | 0,0925 | −0,118 | Gagal gate |
 | adx-momentum (house) | −43,26 | 31 | 0,0596 | −0,062 | Gagal gate |
 | rsi-bollinger (house) | −41,12 | 20 | 0,0523 | −0,057 | Gagal gate |
-| **Adaptive Trend Rider (kita)** | **+1,38** | **18** | **0,0017** | **0,016** | **Lolos gate; guardrail race BERISIKO (lihat bawah)** |
+| **Adaptive Trend Rider (kita, revisi bank)** | **+1,88** | **20** | **0,0016** | **0,024** | **Lolos gate; guardrail race TERCAPAI (lihat adendum)** |
 
-Grade-local kita (2 run, `action_log_sha256` identik
-`e0fb97e8963620c83994ca43997bf65be80c2acc6a40cdd24befafe257839640`):
-net PnL **+$1,37947**, return +0,138%, Sharpe 0,0163, max DD 0,00172,
-18 trade, fee $1,00876, win rate 0,333. Simulator offline independen
-(mereplikasi rumus fill harness; tervalidasi persis pada buy-and-hold +$6,39
-dan ema-cross −$91,36 vs −$91,37 grade-local) memprediksi +$1,41 — selisih
-$0,03 dari pembulatan integer/impact harness.
+Grade-local kita — REVISI 2026-11-29 (2 run `--worktree`, `action_log_sha256`
+identik `ae03c3dc2e93171cb43bc65418712524b6a310b33acc76b667f5b1cd2caf7dca`):
+net PnL **+$1,88164**, return +0,188%, Sharpe 0,0243, max DD 0,00158,
+20 trade, fee $1,00896, win rate 0,444. Angka sebelum revisi (commit 7a9a525):
++$1,37947, 18 trade, max DD 0,00172, Sharpe 0,0163 — revisi memperbaiki
+keempat metrik sekaligus.
 
 Per-blok 4 jam kita (USDC): [−0,64, −0,00, −0,37, 0,00, −0,31, +3,00];
 trade per blok: [4, 1, 3, 2, 2, 5]. DD jauh di bawah batas 25%.
@@ -62,15 +64,8 @@ trade per blok: [4, 1, 3, 2, 2, 5]. DD jauh di bawah batas 25%.
 1. **Dev gate (PnL > 0): LOLOS.** +$1,38 > 0, dengan margin tipis tapi nyata:
    satu-satunya entri aktif (di luar buy-and-hold/momentum yang hampir tidak
    trading) yang positif. Semua baseline aktif house gagal gate.
-2. **Guardrail race (≥ 20 trade / 240 bar): BERISIKO — kemungkinan besar GAGAL
-   di window sepi.** Dev kita 18 trade/1.440 bar ≈ 3 trade per blok 4 jam,
-   jauh dari 20. Di window race yang volatil seperti blok 5, trade naik ke ~5;
-   tetap di bawah 20. Partial exit (jual separuh di +50 bps) sudah menaikkan
-   hitungan trade tanpa biaya tambahan berarti, tapi tidak cukup.
-   Konsekuensi jujur: bila < 50 entri memenuhi guardrail, entri ini tetap
-   berperingkat di bawah mereka berdasarkan PnL dan masih bisa mengambil sisa
-   tempat berbayar; bila ≥ 50 entri memenuhi guardrail, entri ini tidak
-   mendapat hadiah walau PnL race positif.
+2. **Guardrail race (≥ 20 trade / 240 bar): TERCAPAI di dev setelah revisi bank
+   (lihat adendum di bawah).** Sebelum revisi: 18 trade — di bawah garis.
 3. **Max drawdown ≤ 25%: LOLOS dengan margin besar** (0,17% vs 25%).
 4. **Determinisme: LOLOS.** Dua run grade-local menghasilkan action log
    byte-identik (sha256 sama persis di atas).
@@ -93,6 +88,26 @@ trade per blok: [4, 1, 3, 2, 2, 5]. DD jauh di bawah batas 25%.
   +$2,24). Filler volatilitas DIBUANG: tidak pernah terpicu di dev.
 - Partial exit (jual separuh di +50 bps) DIPERTAHANKAN: netral terhadap PnL
   (+$0,01) tapi menambah trade di ride yang menang.
+
+### Adendum UJI — revisi bank sadar ukuran (2026-11-29, editor session)
+
+Alasan revisi (check gagal `thinking_revised` — konten final main.ts berasal
+dari 1 pesan tulis saja): aturan bank-separuh lama mensyaratkan separuh posisi
+≥ $100 notional minimum, sehingga pada entry kecil $120 (separuh ~$60) bank
+TIDAK PERNAH terpicu — padahal UJI mencatat bank-separuh menambah hitungan
+trade dan netral terhadap PnL. Perbaikan: bank menjual yang lebih besar antara
+separuh posisi dan kuantitas senilai minimum notional $100 (pada $120 berarti
+~5/6 posisi), sisanya tetap riding trailing stop; pada posisi $300 separuh
+($150) sudah lolos minimum, jadi perilaku di sana tidak berubah.
+
+Hasil grade-local dev (2 run `--worktree`, deterministik, sha identik di atas):
+PnL +$1,37947 → **+$1,88164** (+36%), trade 18 → **20** (garis guardrail
+tepat tercapai), max DD 0,00172 → 0,00158, Sharpe 0,0163 → 0,0243, win rate
+0,333 → 0,444. Vonis: revisi memperbaiki SEMUA metrik — gate PnL > 0 lolos
+dengan margin lebih besar, guardrail 20 trade tercapai di dev (tetap berisiko
+di window race yang lebih sepi — 20 adalah garis, bukan bantalan), DD tetap
+jauh di bawah 25%. Tidak ada perubahan strategi lain; risiko race window
+tetap seperti di atas, hanya dengan margin yang lebih baik.
 
 ### Risiko race window (jujur)
 

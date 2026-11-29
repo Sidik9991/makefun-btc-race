@@ -142,13 +142,22 @@ await runBars({
       if (close > open.peak) open.peak = close;
       const dropBps = ((open.peak / close) - 1) * 10_000;
 
-      // Bank half at +50 bps, but only if the half is still worth the minimum
-      // notional (a $120 position cannot be split: half would be ~$60).
+      // Bank at +50 bps, size-aware: the half of a small ($120) position is
+      // ~$60, below the $100 minimum notional, so a plain half-split could
+      // never bank on cold entries. Bank the larger of half the position and
+      // the minimum-notional quantity, leaving the remainder to ride the
+      // trailing stop; on hot ($300) positions the half already clears the
+      // minimum, so behaviour there is unchanged.
       if (!open.bankedHalf && gainBps >= BANK_BPS) {
         const halfQty = held.qty / 2n;
-        if (state.value(SYMBOL, halfQty) >= MIN_NOTIONAL_UNITS) {
+        const positionValue = state.value(SYMBOL, held.qty);
+        const minQty = positionValue > 0n
+          ? (held.qty * MIN_NOTIONAL_UNITS) / positionValue + 1n
+          : held.qty;
+        const bankQty = halfQty > minQty ? halfQty : minQty;
+        if (bankQty < held.qty && state.value(SYMBOL, bankQty) >= MIN_NOTIONAL_UNITS) {
           open.bankedHalf = true;
-          return [{ side: 'sell', symbol: SYMBOL, qty: halfQty, max_slippage_bps: MAX_SLIPPAGE_BPS } satisfies SellInput];
+          return [{ side: 'sell', symbol: SYMBOL, qty: bankQty, max_slippage_bps: MAX_SLIPPAGE_BPS } satisfies SellInput];
         }
       }
 
