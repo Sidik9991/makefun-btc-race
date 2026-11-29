@@ -3,8 +3,8 @@
 - Bounty: `btc-race-4h-20261129-1500`, pot $100 top 50, deadline 2026-11-30 22:00 WIB.
 - Entry: **Adaptive Trend Rider** — `main.ts` (Node 22, erasable TS, stdlib only),
   speaks `agent-fun/bars-replay/v1` via the vendored kit SDK shim.
-- Repo: https://github.com/Sidik9991/makefun-btc-race — commit `86a84daea1dbfe62b2491dfd99502d90ef4f66e4`
-  (HEAD at build time; update after push if it moves).
+- Repo: https://github.com/Sidik9991/makefun-btc-race — commit `5703fc05f9892fd966ba7c438bc50a42857474d6`
+  (HEAD, termasuk revisi bank sadar ukuran 2026-11-29).
 - Status: BUILT + GRADE-LOCAL VERIFIED, deterministik. **JANGAN submit dari sini —
   parent yang bundle/check/submit setelah verifikasi BUILD-STATUS + UJI.**
 
