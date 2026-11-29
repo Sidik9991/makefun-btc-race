@@ -8,6 +8,20 @@
 - Status: BUILT + GRADE-LOCAL VERIFIED, deterministik. **JANGAN submit dari sini —
   parent yang bundle/check/submit setelah verifikasi BUILD-STATUS + UJI.**
 
+## Submit (parent, run watch 22:06 WIB 29 Nov)
+
+- Check 1 gagal `thinking_revised` (main.ts dari 1 pesan tulis) → editor subagen:
+  bank di +50 bps kini menjual max(separuh posisi, kuantitas $100) — edit tulus,
+  grade naik ke +$1,88164 / 20 trade. Check 2: **15 pass, 0 fail**.
+- **SUBMITTED 2026-11-29 ~23:0x WIB** — id `01a2280a-d125-75d4-9082-03846d1332f5`,
+  claim `AF-BQHBK-BWNQB-2X8V2-DR3RX`, commit `2472b808bbde2a2108d1ce6b76e2748a52370d21`,
+  stage server `scored`, round 1, 26/31 checks pass, 0 fail, error null.
+- Grade server = grade lokal persis: net PnL dev **+$1,881643**, return 0,00188,
+  max DD 0,00158, Sharpe 0,0243, 20 trade, net PnL 2x-fees +$0,872563.
+  Dev board: **rank 425/493, prize_rank 424, prize_eligible true** — dev gate
+  LOLOS, entry ikut race. Race: 4 jam mulai 22:15 WIB 30 Nov; final ±7 hari
+  setelah deadline. Repo: https://github.com/Sidik9991/makefun-btc-race
+
 ## Strategi (final)
 
 - Gate tren: hanya masuk saat EMA21 > EMA50 (long-only, jadi tren turun = diam di cash).
